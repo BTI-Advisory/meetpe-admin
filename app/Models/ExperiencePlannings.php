@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
 class ExperiencePlannings extends Model
 {
     use HasFactory;
-    protected $fillable = ["experience_id","start_date","end_date"];
+    protected $fillable = ["experience_id","start_date","end_date","is_auto"];
+    protected $casts = ["is_auto" => "boolean"];
     public function experience()
     {
         return $this->belongsTo(GuideExperience::class,"experience_id");

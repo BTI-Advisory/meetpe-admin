@@ -44,6 +44,9 @@ class GuideExperience extends Model
         "is_featured",
         "featured_at",
         "published_at",
+        "renewal_mode",
+        "season_months",
+        "planning_horaires",
     ];
     public function getTitleForLocale(string $locale): string
     {
@@ -203,6 +206,8 @@ class GuideExperience extends Model
         "is_featured" => "boolean",
         "featured_at" => "datetime",
         "published_at" => "datetime",
+        "season_months" => "array",
+        "planning_horaires" => "array",
     ];
 
     public function getFullAddress()
