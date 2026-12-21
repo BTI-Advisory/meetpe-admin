@@ -3,7 +3,9 @@
 namespace App\Filament\Resources;
 
 use App\Enums\GuideExperienceStatusEnum;
+use App\Filament\Resources\GuideExperienceResource\Actions\RenewSlotsAction;
 use App\Filament\Resources\GuideExperienceResource\Pages;
+use App\Services\PlanningRenewalService;
 use App\Filament\Resources\GuideResource;
 use App\Models\GuideExperience;
 use App\Models\Question;
@@ -417,6 +419,23 @@ class GuideExperienceResource extends Resource
                 ->icon('heroicon-o-calendar-days')
                 ->collapsible()
                 ->schema([
+                    Grid::make(3)->schema([
+                        TextEntry::make('renewal_mode')
+                            ->label('Rythme des créneaux')
+                            ->state(fn ($record) => PlanningRenewalService::MODE_LABELS[$record->renewal_mode ?: PlanningRenewalService::MODE_NONE] ?? $record->renewal_mode)
+                            ->badge()
+                            ->color(fn ($record) => ($record->renewal_mode ?: PlanningRenewalService::MODE_NONE) === PlanningRenewalService::MODE_NONE ? 'gray' : 'info'),
+                        TextEntry::make('season_months')
+                            ->label('Saison')
+                            ->state(fn ($record) => $record->renewal_mode === PlanningRenewalService::MODE_SEASONAL && $record->season_months
+                                ? collect($record->season_months)->map(fn ($m) => PlanningRenewalService::MONTHS[(int) $m] ?? $m)->implode(', ')
+                                : '—'),
+                        TextEntry::make('auto_slots_until')
+                            ->label('Créneaux automatiques jusqu\'au')
+                            ->state(fn ($record) => ($d = \App\Models\ExperiencePlannings::where('experience_id', $record->id)->where('is_auto', true)->max('start_date'))
+                                ? \Illuminate\Support\Carbon::parse($d)->format('d/m/Y')
+                                : '—'),
+                    ]),
                     \Filament\Infolists\Components\View::make('filament.infolists.experience-calendar'),
                 ]),
         ]);
@@ -536,6 +555,13 @@ class GuideExperienceResource extends Resource
                     ->placeholder('—')
                     ->toggleable(isToggledHiddenByDefault: true),
 
+                TextColumn::make('renewal_mode')
+                    ->label('Rythme')
+                    ->formatStateUsing(fn ($state) => PlanningRenewalService::MODE_LABELS[$state ?: PlanningRenewalService::MODE_NONE] ?? $state)
+                    ->badge()
+                    ->color(fn ($state) => ($state ?: PlanningRenewalService::MODE_NONE) === PlanningRenewalService::MODE_NONE ? 'gray' : 'info')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 TextColumn::make('created_at')
                     ->label('Créée le')
                     ->date('d/m/Y')
@@ -544,6 +570,10 @@ class GuideExperienceResource extends Resource
             ->filters([
                 TernaryFilter::make('is_featured')
                     ->label('Coup de cœur'),
+
+                SelectFilter::make('renewal_mode')
+                    ->label('Rythme des créneaux')
+                    ->options(PlanningRenewalService::MODE_LABELS),
 
                 SelectFilter::make('status')
                     ->label('Statut')
@@ -662,6 +692,8 @@ class GuideExperienceResource extends Resource
                             }
                             Notification::make()->title('Notification envoyée au guide')->warning()->send();
                         }),
+
+                    RenewSlotsAction::configure(Action::make('renouveler_creneaux')),
                 ])->label('Actions')->icon('heroicon-m-ellipsis-vertical'),
             ])
             ->headerActions([

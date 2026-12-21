@@ -4,6 +4,7 @@ namespace App\Filament\Resources\GuideExperienceResource\Pages;
 
 use App\Enums\GuideExperienceStatusEnum;
 use App\Filament\Resources\GuideExperienceResource;
+use App\Filament\Resources\GuideExperienceResource\Actions\RenewSlotsAction;
 use App\Models\User;
 use App\Notifications\DocumentsSupplementaires;
 use App\Notifications\MakeExperienceNonComplete;
@@ -105,6 +106,8 @@ class ViewGuideExperience extends ViewRecord
                     $this->refreshFormData(['status']);
                     Notification::make()->title('Demande envoyée')->success()->send();
                 }),
+
+            RenewSlotsAction::configure(Action::make('renouveler_creneaux')),
 
             Action::make('archiver')
                 ->label('Archiver')
